@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>公司智能体 · 微信 ClawBot</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1a1d24; --muted:#6b7280;
+    --line:#e6e8ec; --brand:#0f6bff; --ok:#12a150; --warn:#d97706; --err:#d92d20;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif}
+  .top{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;
+    display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+  .brand{font-size:16px;font-weight:600;letter-spacing:.2px}
+  .who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 24px 64px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .mt{margin-top:20px}
+  .grid{display:grid;grid-template-columns:1.02fr .98fr;gap:20px}
+  @media (max-width:840px){.grid{grid-template-columns:1fr}}
+  h2{font-size:15px;margin:0;font-weight:600}
+  h3{font-size:14px;margin:0 0 10px;font-weight:600}
+  .sub{color:var(--muted);font-size:12.5px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;
+    font-size:12px;background:#eef2f7;color:#475467}
+  .pill.ok{background:#e7f6ec;color:var(--ok)}
+  .pill.warn{background:#fff5e6;color:var(--warn)}
+  .pill.err{background:#fdecea;color:var(--err)}
+  button{appearance:none;border:0;border-radius:9px;padding:9px 16px;font-size:13.5px;cursor:pointer;
+    background:var(--brand);color:#fff;font-weight:500}
+  button.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  button.sm{padding:5px 10px;font-size:12.5px;border-radius:7px}
+  button.danger{background:#fff;border:1px solid #f3c6c2;color:var(--err)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input,select{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13.5px;background:#fff;
+    font-family:inherit}
+  input:focus,select:focus{outline:2px solid #dbe7ff;border-color:#9dbdfa}
+  .qrbox{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:16px}
+  .qrframe{width:264px;height:264px;border:1px solid var(--line);border-radius:12px;background:#fff;
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .qrframe img{width:100%;height:100%;object-fit:contain}
+  .qrph{color:var(--muted);font-size:13px;text-align:center;padding:0 26px}
+  .hint{color:var(--muted);font-size:12.5px;text-align:center;max-width:330px}
+  .kv{display:grid;grid-template-columns:86px 1fr;gap:8px 12px;font-size:13px}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0;word-break:break-all}
+  .log{height:268px;overflow:auto;border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+  .msg{display:flex;gap:8px;margin-bottom:10px;font-size:13px}
+  .msg .who2{flex:0 0 34px;color:var(--muted);font-size:11.5px;padding-top:2px}
+  .msg .bubble{background:#f2f4f7;border-radius:10px;padding:8px 11px;white-space:pre-wrap;word-break:break-word;max-width:88%}
+  .msg.out .bubble{background:#e8f0ff}
+  .empty{color:var(--muted);font-size:13px;padding:26px 0;text-align:center}
+  .banner{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:13px;display:none}
+  .banner.ok{display:block;background:#e7f6ec;color:#0f7a3d}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid #f1f2f4;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;background:#eef2f7;color:#475467}
+  .badge.public{background:#e7f6ec;color:#0f7a3d}
+  .badge.sales{background:#e8f0ff;color:#1d4ed8}
+  .badge.hr{background:#fff5e6;color:#b45309}
+  .badge.finance{background:#fdecea;color:#b42318}
+  .badge.off{background:#f2f4f7;color:#98a2b3;text-decoration:line-through}
+  .login{max-width:392px;margin:64px auto;display:flex;flex-direction:column;gap:12px}
+  .login label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+  .login button{margin-top:6px}
+  .tabs{display:flex;gap:6px}
+  .tabs button{background:#fff;border:1px solid var(--line);color:var(--ink);padding:6px 12px;font-size:12.5px}
+  .tabs button.on{background:#eef4ff;border-color:#c7dbff;color:#1d4ed8}
+  .create{display:grid;grid-template-columns:1fr 1fr 1fr 130px 110px;gap:10px;margin:16px 0}
+  @media (max-width:840px){.create{grid-template-columns:1fr 1fr}}
+  .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#1f2937;color:#fff;
+    padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+  .toast.show{opacity:.95}
+  .foot{margin-top:24px;color:#98a2b3;font-size:12px;text-align:center}
+  .askOut{background:#f7f8fa;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13px;
+    white-space:pre-wrap;margin-top:12px;display:none}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">公司智能体 · 微信 ClawBot</div>
+  <div class="who" id="who" hidden>
+    <span id="userChip"></span>
+    <button class="ghost sm" id="btnLogout">退出</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- 登录 -->
+  <section id="loginView" hidden>
+    <div class="card login">
+      <h2>登录</h2>
+      <div class="sub">使用管理员分配的账号登录</div>
+      <label>用户名<input id="loginUser" autocomplete="username" /></label>
+      <label>密码<input id="loginPass" type="password" autocomplete="current-password" /></label>
+      <button id="btnLogin">登录</button>
+      <div class="hint" id="loginHint" style="text-align:left">初始管理员：admin / Admin@12345，登录后请尽快修改</div>
+    </div>
+  </section>
+
+  <!-- 主界面 -->
+  <section id="appView" hidden>
+    <div class="grid">
+      <!-- 绑定 -->
+      <section class="card">
+        <div class="row between">
+          <h2>微信绑定</h2>
+          <span id="statusPill" class="pill">未绑定</span>
+        </div>
+
+        <div id="boundView" hidden>
+          <dl class="kv" style="margin-top:12px">
+            <dt>微信用户</dt><dd id="wxUser">-</dd>
+            <dt>机器人 ID</dt><dd id="botId">-</dd>
+            <dt>绑定时间</dt><dd id="boundAt">-</dd>
+          </dl>
+          <div class="banner ok">通道已连通，在微信里给机器人发消息即可。</div>
+          <div class="row" style="margin-top:14px">
+            <button class="ghost sm" id="btnRebind">重新绑定</button>
+            <button class="danger sm" id="btnUnbind">解除绑定</button>
+          </div>
+        </div>
+
+        <div id="bindView">
+          <div class="qrbox">
+            <div class="qrframe" id="qrFrame">
+              <div class="qrph">点击下方按钮生成微信绑定二维码<br>有效期 5 分钟</div>
+            </div>
+            <div class="hint" id="qrHint">微信需 8.0.70 及以上，并在「我 → 设置 → 插件」中开启 ClawBot</div>
+          </div>
+          <div class="row" style="justify-content:center;margin-top:16px">
+            <button id="btnStart">生成二维码</button>
+            <button class="ghost" id="btnCancel" hidden>取消</button>
+          </div>
+          <div id="verifyBox" hidden style="margin-top:14px">
+            <div class="sub" style="margin-bottom:8px">手机微信里显示了数字，请在此输入：</div>
+            <div class="row">
+              <input type="text" id="verifyInput" placeholder="输入数字" style="flex:1" />
+              <button id="btnVerify">提交</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 消息 -->
+      <section class="card">
+        <div class="row between">
+          <h2>消息</h2>
+          <span id="monitorPill" class="pill">未绑定</span>
+        </div>
+        <div class="log" id="log"><div class="empty">绑定后显示微信消息往来</div></div>
+        <div class="row" style="margin-top:12px">
+          <input id="askInput" placeholder="网页试问（不经过微信）" style="flex:1" />
+          <button class="ghost sm" id="btnAsk">试问</button>
+        </div>
+        <div class="askOut" id="askOut"></div>
+      </section>
+    </div>
+
+    <!-- 权限与资料 -->
+    <section class="card mt">
+      <div class="row between">
+        <h2>我的权限与资料范围</h2>
+        <span class="sub">角色变更后，下一条消息立即生效</span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="sub">当前角色</span>
+        <strong id="roleName">-</strong>
+        <span id="permBadges" class="row" style="gap:6px"></span>
+      </div>
+      <table style="margin-top:14px">
+        <thead><tr><th>资料</th><th>部门</th><th>可见范围</th><th>你是否有权</th></tr></thead>
+        <tbody id="kbBody"></tbody>
+      </table>
+    </section>
+
+    <!-- 管理端 -->
+    <section class="card mt" id="adminCard" hidden>
+      <div class="row between">
+        <h2>管理员控制台</h2>
+        <div class="tabs">
+          <button data-tab="users" class="on" id="tabBtnUsers">用户管理</button>
+          <button data-tab="bindings" id="tabBtnBindings">绑定记录</button>
+        </div>
+      </div>
+
+      <div id="tabUsers">
+        <div class="create">
+          <input id="newUsername" placeholder="用户名（字母数字_）" />
+          <input id="newName" placeholder="姓名" />
+          <input id="newPassword" type="password" placeholder="初始密码（≥8 位）" />
+          <select id="newRole"></select>
+          <button id="btnCreate">新建账号</button>
+        </div>
+        <table>
+          <thead><tr><th>姓名 / 账号</th><th>角色</th><th>状态</th><th>微信绑定</th><th style="text-align:right">操作</th></tr></thead>
+          <tbody id="userBody"></tbody>
+        </table>
+      </div>
+
+      <div id="tabBindings" hidden>
+        <table style="margin-top:12px">
+          <thead><tr><th>用户</th><th>微信</th><th>机器人</th><th>状态</th><th>绑定时间</th></tr></thead>
+          <tbody id="bindingBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="foot">本机服务 · 数据保存在 clawbot-live/data/state.json</div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let me = null;
+let lastQrStamp = "";
+let lastMsgCount = -1;
+let adminUsers = [];
+let adminBindings = [];
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+    ...(opts.body ? {} : {}),
+  });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error(data?.error?.message || `请求失败（${res.status}）`);
+  return data;
+}
+
+function fmt(ts) {
+  if (!ts) return "-";
+  return new Date(ts).toLocaleString("zh-CN", { hour12: false });
+}
+
+function showLogin() {
+  me = null;
+  $("loginView").hidden = false;
+  $("appView").hidden = true;
+  $("who").hidden = true;
+}
+
+function showApp() {
+  $("loginView").hidden = true;
+  $("appView").hidden = false;
+  $("who").hidden = false;
+}
+
+// ---------- 登录 ----------
+async function login() {
+  const username = $("loginUser").value.trim();
+  const password = $("loginPass").value;
+  if (!username || !password) return;
+  try {
+    await api("/api/login", { method: "POST", body: JSON.stringify({ username, password }) });
+    $("loginPass").value = "";
+    $("loginHint").textContent = "初始管理员：admin / Admin@12345，登录后请尽快修改";
+    await refresh();
+  } catch (e) {
+    $("loginHint").textContent = e.message;
+    $("loginHint").style.color = "#d92d20";
+  }
+}
+
+$("btnLogin").onclick = login;
+$("loginPass").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+
+$("btnLogout").onclick = async () => {
+  try { await api("/api/logout", { method: "POST" }); } catch {}
+  showLogin();
+};
+
+// ---------- 渲染 ----------
+function render() {
+  const u = me.user;
+  $("userChip").textContent = `${u.name} · ${u.roleName}`;
+  $("roleName").textContent = u.roleName;
+  $("permBadges").innerHTML = u.permissions.map((p) => `<span class="badge">${p}</span>`).join("");
+
+  const b = me.binding;
+  const s = me.session;
+  const pill = $("statusPill");
+  if (b) { pill.textContent = "已绑定"; pill.className = "pill ok"; }
+  else if (s && ["pending","scanned","need_verifycode"].includes(s.status)) {
+    pill.textContent = s.status === "scanned" ? "待手机确认" : s.status === "need_verifycode" ? "需要验证码" : "等待扫码";
+    pill.className = "pill warn";
+  } else { pill.textContent = "未绑定"; pill.className = "pill"; }
+
+  $("boundView").hidden = !b;
+  $("bindView").hidden = !!b;
+  if (b) {
+    $("wxUser").textContent = b.wxUserId;
+    $("botId").textContent = b.botId;
+    $("boundAt").textContent = fmt(b.boundAt);
+  }
+
+  $("monitorPill").textContent = b ? "监听中" : "未绑定";
+  $("monitorPill").className = b ? "pill ok" : "pill";
+
+  if (!b && s?.qrImage) {
+    const stamp = s.sid + s.expiresAt + s.refreshCount;
+    if (stamp !== lastQrStamp) {
+      lastQrStamp = stamp;
+      $("qrFrame").innerHTML = `<img src="${s.qrImage}" alt="微信绑定二维码" />`;
+    }
+    $("btnCancel").hidden = false;
+    $("qrHint").textContent = `${s.message} · ${Math.max(0, Math.ceil((s.expiresAt - Date.now()) / 60000))} 分钟内有效`;
+  } else if (!b) {
+    if (lastQrStamp) {
+      lastQrStamp = "";
+      $("qrFrame").innerHTML = `<div class="qrph">点击下方按钮生成微信绑定二维码<br>有效期 5 分钟</div>`;
+    }
+    $("btnCancel").hidden = true;
+    $("qrHint").textContent = "微信需 8.0.70 及以上，并在「我 → 设置 → 插件」中开启 ClawBot";
+  }
+  $("verifyBox").hidden = !(!b && s?.status === "need_verifycode");
+
+  const log = $("log");
+  if (!me.messages.length) {
+    log.innerHTML = `<div class="empty">${b ? "还没有消息，去微信里发一条试试" : "绑定后显示微信消息往来"}</div>`;
+    lastMsgCount = 0;
+  } else if (me.messages.length !== lastMsgCount) {
+    lastMsgCount = me.messages.length;
+    log.innerHTML = me.messages.map((m) => `
+      <div class="msg ${m.dir === "out" ? "out" : ""}">
+        <div class="who2">${m.dir === "out" ? "服务" : "微信"}</div>
+        <div class="bubble">${escapeHtml(m.text)}</div>
+      </div>`).join("");
+    log.scrollTop = log.scrollHeight;
+  }
+
+  $("kbBody").innerHTML = me.kb.map((d) => `
+    <tr>
+      <td>${escapeHtml(d.title)}</td>
+      <td>${escapeHtml(d.dept || "-")}</td>
+      <td><span class="badge ${d.permission}">${d.permissionLabel}</span></td>
+      <td>${d.canRead ? '<span class="badge public">可查看</span>' : '<span class="badge off">无权限</span>'}</td>
+    </tr>`).join("");
+
+  $("adminCard").hidden = u.role !== "admin";
+  if (u.role === "admin" && !adminUsers.length) loadAdmin();
+}
+
+async function refresh() {
+  try {
+    me = await api("/api/me");
+  } catch {
+    showLogin();
+    return;
+  }
+  showApp();
+  render();
+}
+
+// ---------- 绑定 ----------
+$("btnStart").onclick = async () => {
+  $("btnStart").disabled = true;
+  try {
+    await api("/api/bind/start", { method: "POST" });
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    $("btnStart").disabled = false;
+  }
+};
+
+$("btnCancel").onclick = async () => { try { await api("/api/bind/cancel", { method: "POST" }); await refresh(); } catch (e) { toast(e.message); } };
+$("btnRebind").onclick = async () => {
+  if (!confirm("重新绑定会先解除当前微信，需要重新扫码。继续？")) return;
+  try {
+    await api("/api/unbind", { method: "POST" });
+    lastQrStamp = "";
+    await refresh();
+    await api("/api/bind/start", { method: "POST" });
+    await refresh();
+  } catch (e) { toast(e.message); }
+};
+$("btnUnbind").onclick = async () => {
+  if (!confirm("解除绑定后，该微信将无法再向本服务发消息。继续？")) return;
+  try { await api("/api/unbind", { method: "POST" }); lastQrStamp = ""; await refresh(); } catch (e) { toast(e.message); }
+};
+$("btnVerify").onclick = async () => {
+  const code = $("verifyInput").value.trim();
+  if (!code) return;
+  try {
+    await api("/api/bind/verify", { method: "POST", body: JSON.stringify({ code }) });
+    $("verifyInput").value = "";
+    await refresh();
+  } catch (e) { toast(e.message); }
+};
+
+// ---------- 网页试问 ----------
+$("btnAsk").onclick = async () => {
+  const text = $("askInput").value.trim();
+  if (!text) return;
+  const out = $("askOut");
+  out.style.display = "block";
+  out.textContent = "检索中…";
+  try {
+    const d = await api("/api/query", { method: "POST", body: JSON.stringify({ text }) });
+    out.textContent = d.answer;
+  } catch (e) {
+    out.textContent = e.message;
+  }
+};
+
+// ---------- 管理端 ----------
+async function loadAdmin() {
+  try {
+    adminUsers = await api("/api/admin/users");
+    adminBindings = await api("/api/admin/bindings");
+    renderAdmin();
+  } catch (e) { /* 非管理员 */ }
+}
+
+function renderAdmin() {
+  $("newRole").innerHTML = (me?.roles || []).map((r) => `<option value="${r.code}">${r.name}</option>`).join("");
+  if (!$("newRole").value) $("newRole").value = "staff";
+
+  $("userBody").innerHTML = adminUsers.map((u) => `
+    <tr>
+      <td><strong>${escapeHtml(u.name)}</strong><div class="sub">${escapeHtml(u.username)}</div></td>
+      <td>
+        <select data-action="role" data-id="${u.id}" ${u.username === "admin" ? "disabled" : ""}>
+          ${(me?.roles || []).map((r) => `<option value="${r.code}" ${r.code === u.role ? "selected" : ""}>${r.name}</option>`).join("")}
+        </select>
+      </td>
+      <td>${u.status === "active" ? '<span class="badge public">正常</span>' : '<span class="badge off">已停用</span>'}</td>
+      <td>${u.binding ? `<span class="badge public">已绑定</span><div class="sub">${escapeHtml(u.binding.wxUserId)}</div>` : '<span class="badge off">未绑定</span>'}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="ghost sm" data-action="reset" data-id="${u.id}">重置密码</button>
+        ${u.binding ? `<button class="ghost sm" data-action="unbind" data-id="${u.id}">解绑</button>` : ""}
+        ${u.username !== "admin" ? `<button class="ghost sm" data-action="toggle" data-id="${u.id}">${u.status === "active" ? "停用" : "启用"}</button>` : ""}
+      </td>
+    </tr>`).join("");
+
+  $("bindingBody").innerHTML = adminBindings.length ? adminBindings.map((b) => `
+    <tr>
+      <td>${escapeHtml(b.userName)}<div class="sub">${escapeHtml(b.username)}</div></td>
+      <td>${escapeHtml(b.wxUserId)}</td>
+      <td>${escapeHtml(b.botId)}</td>
+      <td>${b.status === "active" ? '<span class="badge public">生效中</span>' : '<span class="badge off">已解除</span>'}</td>
+      <td>${fmt(b.boundAt)}</td>
+    </tr>`).join("") : `<tr><td colspan="5" class="empty">还没有绑定记录</td></tr>`;
+}
+
+$("btnCreate").onclick = async () => {
+  try {
+    await api("/api/admin/users", {
+      method: "POST",
+      body: JSON.stringify({
+        username: $("newUsername").value.trim(),
+        name: $("newName").value.trim(),
+        password: $("newPassword").value,
+        role: $("newRole").value,
+      }),
+    });
+    $("newUsername").value = "";
+    $("newName").value = "";
+    $("newPassword").value = "";
+    toast("账号已创建");
+    await loadAdmin();
+  } catch (e) { toast(e.message); }
+};
+
+$("userBody").addEventListener("change", async (e) => {
+  const el = e.target.closest('[data-action="role"]');
+  if (!el) return;
+  try {
+    await api(`/api/admin/users/${el.dataset.id}`, { method: "PATCH", body: JSON.stringify({ role: el.value }) });
+    toast("角色已更新");
+    await loadAdmin();
+    await refresh();
+  } catch (err) { toast(err.message); await loadAdmin(); }
+});
+
+$("userBody").addEventListener("click", async (e) => {
+  const el = e.target.closest("button[data-action]");
+  if (!el) return;
+  const id = el.dataset.id;
+  const user = adminUsers.find((u) => u.id === id);
+  if (!user) return;
+
+  try {
+    if (el.dataset.action === "reset") {
+      const pwd = prompt(`为 ${user.name} 设置新密码（至少 8 位）`);
+      if (!pwd) return;
+      await api(`/api/admin/users/${id}/reset`, { method: "POST", body: JSON.stringify({ password: pwd }) });
+      toast("密码已重置");
+    }
+    if (el.dataset.action === "unbind") {
+      if (!confirm(`解除 ${user.name} 的微信绑定？`)) return;
+      await api(`/api/admin/users/${id}/unbind`, { method: "POST" });
+      toast("已解绑");
+      await loadAdmin();
+    }
+    if (el.dataset.action === "toggle") {
+      const next = user.status === "active" ? "disabled" : "active";
+      if (next === "disabled" && !confirm(`停用 ${user.name} 后，该账号将无法登录、也无法使用微信助手。继续？`)) return;
+      await api(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+      toast(next === "active" ? "已启用" : "已停用");
+      await loadAdmin();
+    }
+  } catch (err) { toast(err.message); }
+});
+
+$("tabBtnUsers").onclick = () => switchTab("users");
+$("tabBtnBindings").onclick = () => switchTab("bindings");
+function switchTab(tab) {
+  $("tabBtnUsers").classList.toggle("on", tab === "users");
+  $("tabBtnBindings").classList.toggle("on", tab === "bindings");
+  $("tabUsers").hidden = tab !== "users";
+  $("tabBindings").hidden = tab !== "bindings";
+}
+
+// ---------- 启动 ----------
+refresh();
+setInterval(async () => {
+  if (!me) return;
+  try {
+    const d = await api("/api/me");
+    me = d;
+    render();
+  } catch {
+    showLogin();
+  }
+}, 2000);
+</script>
+</body>
+</html>

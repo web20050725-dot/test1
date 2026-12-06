@@ -1,0 +1,14 @@
+{
+  "name": "clawbot-live",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "微信 ClawBot 真实扫码绑定 + 消息通道",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}
